@@ -1,0 +1,60 @@
+# ---------- Binaries ----------
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Binary built by `go build` (named after the module/folder)
+/monitoring
+/server-monitoring
+
+# Build output directories
+/bin/
+/dist/
+/build/
+
+# ---------- Test & profiling ----------
+*.test
+*.out
+coverage.*
+*.coverprofile
+profile.cov
+*.prof
+*.pprof
+
+# ---------- Dependencies ----------
+# Uncomment if you don't commit vendored modules
+# /vendor/
+
+# Go workspace file (local only)
+go.work
+go.work.sum
+
+# ---------- Environment & secrets ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ---------- Logs & temp ----------
+*.log
+logs/
+tmp/
+*.tmp
+
+# ---------- IDE / Editor ----------
+.vscode/*
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# ---------- OS ----------
+.DS_Store
+Thumbs.db
+desktop.ini
