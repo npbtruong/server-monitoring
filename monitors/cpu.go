@@ -11,12 +11,16 @@ import (
 type CPUMonitor struct {
 }
 
+func (m *CPUMonitor) Name() string {
+	return "CPU"
+}
+
 func (m *CPUMonitor) Check(ctx context.Context) string {
-	percent, err := cpu.PercentWithContext(ctx, 1*time.Second, false)
-	if err != nil && len(percent) == 0 {
-		return "N/A" + err.Error()
+	cpuPercent, err := cpu.PercentWithContext(ctx, 1*time.Second, false)
+	if err != nil && len(cpuPercent) == 0 {
+		return "N/A - " + err.Error()
 	}
 
-	value := fmt.Sprintf("%.2f%%", percent[0])
+	value := fmt.Sprintf("%.2f%%", cpuPercent[0])
 	return value
 }
