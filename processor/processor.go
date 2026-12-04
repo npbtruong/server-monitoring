@@ -2,12 +2,12 @@ package processor
 
 import (
 	"context"
-	"fmt"
+	"monitoring/monitoring/models"
 	"monitoring/monitoring/monitors"
 	"time"
 )
 
-func RunMonitor(ctx context.Context) {
+func RunMonitor(ctx context.Context, statCh chan<- models.SystemStat) {
 
 	ticker := time.NewTicker(1 * time.Second)
 	defer ticker.Stop()
@@ -18,11 +18,17 @@ func RunMonitor(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			cpuPercent := cpu.Check(ctx)
-			fmt.Println(cpu.Name() + " : " + cpuPercent)
 
-			memPercent := mem.Check(ctx)
-			fmt.Println(mem.Name() + " : " + memPercent)
+			statCh <- models.SystemStat{
+				Name:  cpu.Name(),
+				Value: cpu.Check(ctx),
+			}
+
+			statCh <- models.SystemStat{
+				Name:  mem.Name(),
+				Value: mem.Check(ctx),
+			}
+
 		}
 	}
 }
