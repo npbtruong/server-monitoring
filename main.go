@@ -50,7 +50,7 @@ func main() {
 		}
 	}()
 
-	printTicker := time.NewTicker(2 * time.Second)
+	printTicker := time.NewTicker(2500 * time.Millisecond)
 	go func() {
 		for range printTicker.C {
 			fmt.Println("=== System Status ===")
@@ -61,10 +61,11 @@ func main() {
 				fmt.Printf("[%s] %s \n", stat.Name, stat.Value)
 			}
 			models.Mutex.Unlock()
+			processor.GetTopProcesses(ctx)
 		}
 	}()
 
-	time.Sleep(50 * time.Second)
+	time.Sleep(15 * time.Second)
 	cancel()
 
 	wg.Wait()
