@@ -3,16 +3,15 @@ package processor
 import (
 	"context"
 	"monitoring/monitoring/models"
-	"monitoring/monitoring/monitors"
 	"time"
 )
 
-func RunMonitor(ctx context.Context, statCh chan<- models.SystemStat) {
+//RunMonitor không tự tạo struct cpu/mem nữa. Nó nhận một models.Monitor qua tham số
+func RunMonitor(ctx context.Context, statCh chan<- models.SystemStat, monitor models.Monitor) {
 
 	ticker := time.NewTicker(1 * time.Second)
 	defer ticker.Stop()
-	cpu := monitors.CPUMonitor{}
-	mem := monitors.MEMMonitor{}
+
 	for {
 		select {
 		case <-ctx.Done():
@@ -20,13 +19,8 @@ func RunMonitor(ctx context.Context, statCh chan<- models.SystemStat) {
 		case <-ticker.C:
 
 			statCh <- models.SystemStat{
-				Name:  cpu.Name(),
-				Value: cpu.Check(ctx),
-			}
-
-			statCh <- models.SystemStat{
-				Name:  mem.Name(),
-				Value: mem.Check(ctx),
+				Name:  monitor.Name(),
+				Value: monitor.Check(ctx),
 			}
 
 		}
