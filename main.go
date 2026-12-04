@@ -26,6 +26,7 @@ func main() {
 	monitorList := []models.Monitor{
 		&monitors.CPUMonitor{},
 		&monitors.MEMMonitor{},
+		&monitors.NETMonitor{},
 	}
 
 	statCh := make(chan models.SystemStat, 2)
