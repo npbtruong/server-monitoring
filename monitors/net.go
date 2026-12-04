@@ -20,6 +20,6 @@ func (m *NETMonitor) Check(ctx context.Context) string {
 		return "N/A - " + err.Error()
 	}
 
-	value := fmt.Sprintf("Speed Byte Sent: %d | Speed Byte Received: %d", netSpeed[0].BytesSent, netSpeed[0].BytesRecv)
+	value := fmt.Sprintf("Speed Sent: %d KB | Speed Received: %d KB", netSpeed[0].BytesSent/1024, netSpeed[0].BytesRecv/1024)
 	return value
 }
