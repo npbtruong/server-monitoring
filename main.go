@@ -42,11 +42,29 @@ func main() {
 
 	go func() {
 		for stat := range statCh {
-			fmt.Println(stat)
+			//mọi chỗ chạm vào biến chung đều phải nằm trong một cặp Lock/Unlock
+			models.Mutex.Lock()
+			models.Stats[stat.Name] = stat
+			models.Mutex.Unlock()
+			// fmt.Printf("[%s] %s\n", stat.Name, stat.Value) bài toán có thể kết thúc ngay tại đây
 		}
 	}()
 
-	time.Sleep(5 * time.Second)
+	printTicker := time.NewTicker(2 * time.Second)
+	go func() {
+		for range printTicker.C {
+			fmt.Println("=== System Status ===")
+			//mọi chỗ chạm vào biến chung đều phải nằm trong một cặp Lock/Unlock
+			models.Mutex.Lock()
+			for _, stat := range models.Stats {
+				// không đặt mutex chỗ này vì stat.Name, stat.Value chỉ là giá trị copy
+				fmt.Printf("[%s] %s \n", stat.Name, stat.Value)
+			}
+			models.Mutex.Unlock()
+		}
+	}()
+
+	time.Sleep(50 * time.Second)
 	cancel()
 
 	wg.Wait()
