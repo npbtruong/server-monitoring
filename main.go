@@ -61,7 +61,9 @@ func main() {
 				fmt.Printf("[%s] %s \n", stat.Name, stat.Value)
 			}
 			models.Mutex.Unlock()
-			processor.GetTopProcesses(ctx)
+
+			fmt.Println(processor.GetTopProcesses(ctx))
+			
 		}
 	}()
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"monitoring/monitoring/models"
+	"sort"
 	"sync"
 	"time"
 
@@ -37,6 +38,7 @@ func RunMonitor(ctx context.Context, statCh chan<- models.SystemStat, monitor mo
 var mu sync.Mutex
 
 func GetTopProcesses(ctx context.Context) string {
+
 	vmData, err := mem.VirtualMemoryWithContext(ctx)
 	if err != nil {
 		return "[GetTopProcesses] Could not retrieve mem data " + err.Error()
@@ -46,6 +48,11 @@ func GetTopProcesses(ctx context.Context) string {
 	if err != nil {
 		return "[GetTopProcesses] Could not retrieve process list " + err.Error()
 	}
+
+	var output string
+	var cpuList, memList []models.ProcStat
+
+	processChannel := make(chan models.ProcStat, len(processes))
 
 	var wg sync.WaitGroup
 
@@ -81,7 +88,7 @@ func GetTopProcesses(ctx context.Context) string {
 
 				runningTime := time.Since(time.Unix(createTime/1000, 0))
 
-				if cpuPercent > 5 || ramPercent > 5 {
+				if cpuPercent > 2 || ramPercent > 2 {
 					mu.Lock()
 					ProcStat := models.ProcStat{
 						PID:         process.Pid,
@@ -92,8 +99,8 @@ func GetTopProcesses(ctx context.Context) string {
 						RunningTime: runningTime,
 					}
 
-					//ghi và hiện trong 1 go routine là không nên vì khó phát triển thêm tính năng khác, nên truyền nội dung qua channel
-					fmt.Printf("%+v\n", ProcStat)
+					processChannel <- ProcStat
+
 					mu.Unlock()
 				}
 
@@ -102,6 +109,54 @@ func GetTopProcesses(ctx context.Context) string {
 		})
 	}
 
-	wg.Wait()
-	return ""
+	go func() {
+		wg.Wait()
+		close(processChannel)
+	}()
+
+	for procStat := range processChannel {
+		if procStat.CPU > 2 {
+			cpuList = append(cpuList, procStat)
+		}
+
+		if procStat.RamPercent > 2 {
+			memList = append(memList, procStat)
+		}
+	}
+
+	sort.Slice(cpuList, func(i, j int) bool {
+		return cpuList[i].CPU > cpuList[j].CPU
+	})
+
+	output += "== TOP 5 CPU Consuming Processes ==\n"
+	for i := 0; i < len(cpuList) && i < 5; i++ {
+		output += fmt.Sprintf("%d. [%d] %s - CPU: %.2f%% - RAM: %.2f MB (%.2f%%) - Running: %s \n",
+			i+1,
+			cpuList[i].PID,
+			cpuList[i].Name,
+			cpuList[i].CPU,
+			float64(cpuList[i].Memory)/1024.0/1024.0,
+			cpuList[i].RamPercent,
+			cpuList[i].RunningTime,
+		)
+	}
+
+	sort.Slice(memList, func(i, j int) bool {
+		return float64(memList[i].RamPercent) > float64(memList[j].RamPercent)
+	})
+
+	output += "== TOP 5 RAM Consuming Processes ==\n"
+	for i := 0; i < len(memList) && i < 5; i++ {
+		output += fmt.Sprintf("%d. [%d] %s - CPU: %.2f%% - RAM: %.2f MB (%.2f%%) - Running: %s \n",
+			i+1,
+			memList[i].PID,
+			memList[i].Name,
+			memList[i].CPU,
+			float64(memList[i].Memory)/1024.0/1024.0,
+			memList[i].RamPercent,
+			memList[i].RunningTime,
+		)
+	}
+
+	return output
 }
