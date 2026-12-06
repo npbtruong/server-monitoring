@@ -92,6 +92,7 @@ func GetTopProcesses(ctx context.Context) string {
 						RunningTime: runningTime,
 					}
 
+					//ghi và hiện trong 1 go routine là không nên vì khó phát triển thêm tính năng khác, nên truyền nội dung qua channel
 					fmt.Printf("%+v\n", ProcStat)
 					mu.Unlock()
 				}
