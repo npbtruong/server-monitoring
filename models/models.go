@@ -9,7 +9,7 @@ import (
 // Interface chỉ là danh sách các method mà một kiểu phải có. Nó không có field nào
 type Monitor interface {
 	Name() string
-	Check(ctx context.Context) string
+	Check(ctx context.Context) (string,bool)
 }
 
 type SystemStat struct {

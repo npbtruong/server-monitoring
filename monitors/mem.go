@@ -14,12 +14,12 @@ func (m *MEMMonitor) Name() string {
 	return "MEM"
 }
 
-func (m *MEMMonitor) Check(ctx context.Context) string {
+func (m *MEMMonitor) Check(ctx context.Context) (string, bool) {
 	fullVmData, err := mem.VirtualMemoryWithContext(ctx)
 	if err != nil {
-		return "N/A - " + err.Error()
+		return fmt.Sprintln("N/A - ", err.Error()), false
 	}
 
 	memPercent := fmt.Sprintf("%.f%%", fullVmData.UsedPercent)
-	return memPercent
+	return memPercent, fullVmData.UsedPercent > 60
 }

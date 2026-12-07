@@ -14,14 +14,14 @@ func (m *DISKMonitor) Name() string {
 	return "DISK"
 }
 
-func (m *DISKMonitor) Check(ctx context.Context) string {
+func (m *DISKMonitor) Check(ctx context.Context) (string, bool) {
 	diskPath := "D:"
 
 	disk, err := disk.UsageWithContext(ctx, diskPath)
 	if err != nil {
-		return "N/A - " + err.Error()
+		return fmt.Sprintln("N/A - ", err.Error()), false
 	}
 
 	value := fmt.Sprintf("Disk Used: %.1f%%", disk.UsedPercent)
-	return value
+	return value, disk.UsedPercent > 60
 }

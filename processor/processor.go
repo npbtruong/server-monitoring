@@ -24,10 +24,15 @@ func RunMonitor(ctx context.Context, statCh chan<- models.SystemStat, monitor mo
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-
-			statCh <- models.SystemStat{
+			value, alert := monitor.Check(ctx)
+			stat := models.SystemStat{
 				Name:  monitor.Name(),
-				Value: monitor.Check(ctx),
+				Value: value,
+			}
+			statCh <- stat
+
+			if alert {
+				LogAlert(stat)
 			}
 
 		}
@@ -217,5 +222,9 @@ func ExportToCSV(cpuList, memList []models.ProcStat) {
 		)
 		file.WriteString(line)
 	}
+
+}
+
+func LogAlert(stat models.SystemStat) {
 
 }
