@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"monitoring/monitoring/models"
+	"os"
 	"sort"
 	"sync"
 	"time"
@@ -138,7 +139,7 @@ func GetTopProcesses(ctx context.Context) string {
 	// 	)
 	// }
 	// cách 2
-	for key, value := range cpuList[:5] {
+	for key, value := range cpuList[:min(5, len(cpuList))] {
 		output += fmt.Sprintf("%d. [%d] %s - CPU: %.2f%% - RAM: %.2f MB (%.2f%%) - Running: %s \n",
 			key+1,
 			value.PID,
@@ -167,5 +168,54 @@ func GetTopProcesses(ctx context.Context) string {
 		)
 	}
 
+	ExportToCSV(cpuList, memList)
+
 	return output
+}
+
+func ExportToCSV(cpuList, memList []models.ProcStat) {
+	//tạo file và cấp quyền
+	file, err := os.OpenFile("process_stats.csv", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+	if err != nil {
+		fmt.Println("[Export To CSV] Failed to write CSV", err)
+		return
+	}
+	defer file.Close()
+
+	if stat, err := file.Stat(); err == nil && stat.Size() == 0 {
+		file.WriteString("Timestamp,PID,Name,CPU (%),Ram (MB),RAM (%), Running Time \n")
+	}
+
+	timestamp := time.Now().Format(time.RFC3339)
+	seen := map[int32]bool{}
+	for _, value := range cpuList[:min(5, len(cpuList))] {
+		seen[value.PID] = true
+		line := fmt.Sprintf("%s,%d,%s,%.2f,%.2f,%.2f,%s\n",
+			timestamp,
+			value.PID,
+			value.Name,
+			value.CPU,
+			float64(value.Memory)/1024.0/1024.0,
+			value.RamPercent,
+			value.RunningTime,
+		)
+		file.WriteString(line)
+	}
+
+	for _, value := range memList[:min(5, len(memList))] {
+		if seen[value.PID] {
+			continue
+		}
+		line := fmt.Sprintf("%s,%d,%s,%.2f,%.2f,%.2f,%s\n",
+			timestamp,
+			value.PID,
+			value.Name,
+			value.CPU,
+			float64(value.Memory)/1024.0/1024.0,
+			value.RamPercent,
+			value.RunningTime,
+		)
+		file.WriteString(line)
+	}
+
 }
