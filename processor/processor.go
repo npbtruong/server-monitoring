@@ -226,10 +226,15 @@ func ExportToCSV(cpuList, memList []models.ProcStat) {
 }
 
 func LogAlert(stat models.SystemStat) {
-	file, err := os.OpenFile("alert_log.csv", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+	models.Mutex.Lock()
+	defer models.Mutex.Unlock()
+	file, err := os.OpenFile("alert.log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
-		fmt.Println("[Export To CSV] Failed to write CSV", err)
+		fmt.Println("[LOG ALERT] Failed to write Log", err)
 		return
 	}
 	defer file.Close()
+	timestamp := time.Now().Format(time.RFC3339)
+	logLine := fmt.Sprintf("[%s] %s = %s \n", timestamp, stat.Name, stat.Value)
+	file.WriteString(logLine)
 }
