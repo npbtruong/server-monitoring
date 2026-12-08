@@ -5,21 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Server Monitoring</title>
 <style>
-  body { margin: 0; padding: 16px; background: #1e1e1e; color: #ddd; font-family: Consolas, "Courier New", monospace; }
+  body { margin: 0; padding: 16px; height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; background: #1e1e1e; color: #ddd; font-family: Consolas, "Courier New", monospace; }
   input { padding: 8px; font: inherit; margin-right: 8px; }
   button { padding: 8px 20px; font: inherit; cursor: pointer; }
   button:disabled { cursor: wait; opacity: 0.6; }
   #status { margin-left: 12px; color: #999; }
   #note { margin: 12px 0 0; color: #999; font-size: 13px; }
-  #screen { margin-top: 12px; padding: 12px; height: calc(100vh - 150px); overflow: auto; background: #0c0c0c; color: #ccc; border: 1px solid #333; white-space: pre-wrap; }
+  #help { margin: 8px 0 0; padding-left: 20px; color: #999; font-size: 13px; line-height: 1.5; }
+  #help b { color: #ddd; }
+  #screen { margin: 12px 0 0; padding: 12px; flex: 1; min-height: 200px; overflow: auto; background: #0c0c0c; color: #ccc; border: 1px solid #333; white-space: pre-wrap; }
 </style>
 </head>
 <body>
+<div>
 <input id="password" type="password" placeholder="Password">
 <button id="run">Check</button>
 <button id="alert">alert.log</button>
 <button id="csv">process_stats.csv</button><span id="status"></span>
+</div>
 <p id="note">Note: this project runs on Render only as a demo. It is better suited for monitoring a VPS or a personal computer.</p>
+<ul id="help">
+  <li><b>Check</b>: runs a 15-second check and streams the output live: CPU, memory, network, disk, and the top 5 processes by CPU and RAM.</li>
+  <li><b>alert.log</b>: shows the alerts written during the last check (any metric above 60%).</li>
+  <li><b>process_stats.csv</b>: shows the top processes recorded during the last check.</li>
+  <li>Each check clears both files first. A password is required for every action.</li>
+</ul>
 <pre id="screen"></pre>
 <script>
   const button = document.getElementById("run");
