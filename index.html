@@ -10,7 +10,8 @@
   button { padding: 8px 20px; font: inherit; cursor: pointer; }
   button:disabled { cursor: wait; opacity: 0.6; }
   #status { margin-left: 12px; color: #999; }
-  #screen { margin-top: 12px; padding: 12px; height: calc(100vh - 110px); overflow: auto; background: #0c0c0c; color: #ccc; border: 1px solid #333; white-space: pre-wrap; }
+  #note { margin: 12px 0 0; color: #999; font-size: 13px; }
+  #screen { margin-top: 12px; padding: 12px; height: calc(100vh - 150px); overflow: auto; background: #0c0c0c; color: #ccc; border: 1px solid #333; white-space: pre-wrap; }
 </style>
 </head>
 <body>
@@ -18,6 +19,7 @@
 <button id="run">Check</button>
 <button id="alert">alert.log</button>
 <button id="csv">process_stats.csv</button><span id="status"></span>
+<p id="note">Note: this project runs on Render only as a demo. It is better suited for monitoring a VPS or a personal computer.</p>
 <pre id="screen"></pre>
 <script>
   const button = document.getElementById("run");
