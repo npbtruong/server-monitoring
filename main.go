@@ -3,15 +3,18 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
 	"monitoring/monitoring/models"
 	"monitoring/monitoring/monitors"
 	"monitoring/monitoring/processor"
+	"net/http"
+	"os"
 	"sync"
 	"time"
 	//cài 'go mod tidy'
 )
 
-func main() {
+func runCheck(out io.Writer) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
@@ -51,25 +54,82 @@ func main() {
 	}()
 
 	printTicker := time.NewTicker(2500 * time.Millisecond)
-	go func() {
-		for range printTicker.C {
-			fmt.Println("=== System Status ===")
+	wg.Go(func() {
+		defer printTicker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-printTicker.C:
+			}
+
+			fmt.Fprintln(out, "=== System Status ===")
 			//mọi chỗ chạm vào biến chung đều phải nằm trong một cặp Lock/Unlock
 			models.Mutex.Lock()
 			for _, stat := range models.Stats {
 				// không đặt mutex chỗ này vì stat.Name, stat.Value chỉ là giá trị copy
-				fmt.Printf("[%s] %s \n", stat.Name, stat.Value)
+				fmt.Fprintf(out, "[%s] %s \n", stat.Name, stat.Value)
 			}
 			models.Mutex.Unlock()
 
-			fmt.Println(processor.GetTopProcesses(ctx))
+			top := processor.GetTopProcesses(ctx)
+			if ctx.Err() != nil {
+				return
+			}
+			fmt.Fprintln(out, top)
 			
 		}
-	}()
+	})
 
 	time.Sleep(15 * time.Second)
 	cancel()
 
 	wg.Wait()
 	close(statCh)
+}
+
+type flushWriter struct {
+	w http.ResponseWriter
+}
+
+func (f flushWriter) Write(p []byte) (int, error) {
+	n, err := f.w.Write(p)
+	if flusher, ok := f.w.(http.Flusher); ok {
+		flusher.Flush()
+	}
+	return n, err
+}
+
+var checkMutex sync.Mutex
+
+func main() {
+	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		http.ServeFile(w, r, "index.html")
+	})
+
+	http.HandleFunc("/check", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Cache-Control", "no-cache")
+
+		if !checkMutex.TryLock() {
+			w.WriteHeader(http.StatusConflict)
+			fmt.Fprintln(w, "Check is already running")
+			return
+		}
+		defer checkMutex.Unlock()
+
+		runCheck(io.MultiWriter(os.Stdout, flushWriter{w}))
+	})
+
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	err := http.ListenAndServe(":"+port, nil)
+	fmt.Println("[SERVER] Stopped:", err)
 }

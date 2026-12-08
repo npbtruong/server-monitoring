@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server Monitoring</title>
+<style>
+  body { margin: 0; padding: 16px; background: #1e1e1e; color: #ddd; font-family: Consolas, "Courier New", monospace; }
+  button { padding: 8px 20px; font: inherit; cursor: pointer; }
+  button:disabled { cursor: wait; opacity: 0.6; }
+  #status { margin-left: 12px; color: #999; }
+  #screen { margin-top: 12px; padding: 12px; height: calc(100vh - 110px); overflow: auto; background: #0c0c0c; color: #ccc; border: 1px solid #333; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<button id="run">Check</button><span id="status"></span>
+<pre id="screen"></pre>
+<script>
+  const button = document.getElementById("run");
+  const status = document.getElementById("status");
+  const screen = document.getElementById("screen");
+
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    status.textContent = "Running (15s)...";
+    screen.textContent = "";
+    try {
+      const response = await fetch("/check");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        screen.textContent += decoder.decode(value, { stream: true });
+        screen.scrollTop = screen.scrollHeight;
+      }
+      status.textContent = "Done";
+    } catch (error) {
+      status.textContent = "Error: " + error.message;
+    }
+    button.disabled = false;
+  });
+</script>
+</body>
+</html>
