@@ -85,7 +85,7 @@ func GetTopProcesses(ctx context.Context) string {
 				}
 				ramPercent := (float64(memInfo.RSS) / float64(vmData.Total)) * 100
 
-				if cpuPercent <= 1 || ramPercent <= 1 {
+				if cpuPercent <= 0.1 || ramPercent <= 0.1 {
 					return
 				}
 
@@ -118,11 +118,11 @@ func GetTopProcesses(ctx context.Context) string {
 	}()
 
 	for procStat := range processChannel {
-		if procStat.CPU > 1 {
+		if procStat.CPU > 0.1 {
 			cpuList = append(cpuList, procStat)
 		}
 
-		if procStat.RamPercent > 1 {
+		if procStat.RamPercent > 0.1 {
 			memList = append(memList, procStat)
 		}
 	}
