@@ -6,6 +6,7 @@
 <title>Server Monitoring</title>
 <style>
   body { margin: 0; padding: 16px; background: #1e1e1e; color: #ddd; font-family: Consolas, "Courier New", monospace; }
+  input { padding: 8px; font: inherit; margin-right: 8px; }
   button { padding: 8px 20px; font: inherit; cursor: pointer; }
   button:disabled { cursor: wait; opacity: 0.6; }
   #status { margin-left: 12px; color: #999; }
@@ -13,19 +14,29 @@
 </style>
 </head>
 <body>
+<input id="password" type="password" placeholder="Password">
 <button id="run">Check</button><span id="status"></span>
 <pre id="screen"></pre>
 <script>
   const button = document.getElementById("run");
   const status = document.getElementById("status");
   const screen = document.getElementById("screen");
+  const password = document.getElementById("password");
 
   button.addEventListener("click", async () => {
     button.disabled = true;
     status.textContent = "Running (15s)...";
     screen.textContent = "";
     try {
-      const response = await fetch("/check");
+      const response = await fetch("/check", {
+        method: "POST",
+        headers: { "X-Check-Password": password.value },
+      });
+      if (response.status === 401) {
+        status.textContent = "Wrong password";
+        button.disabled = false;
+        return;
+      }
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       while (true) {

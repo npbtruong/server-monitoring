@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"fmt"
 	"io"
 	"monitoring/monitoring/models"
@@ -115,6 +116,21 @@ func main() {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Cache-Control", "no-cache")
+
+		if r.Method != http.MethodPost {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			fmt.Fprintln(w, "Use POST")
+			return
+		}
+
+		password := os.Getenv("CHECK_PASSWORD")
+		given := r.Header.Get("X-Check-Password")
+		if password == "" || subtle.ConstantTimeCompare([]byte(given), []byte(password)) != 1 {
+			time.Sleep(1 * time.Second)
+			w.WriteHeader(http.StatusUnauthorized)
+			fmt.Fprintln(w, "Wrong password")
+			return
+		}
 
 		if !checkMutex.TryLock() {
 			w.WriteHeader(http.StatusConflict)
