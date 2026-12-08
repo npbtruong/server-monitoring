@@ -3,6 +3,8 @@ package monitors
 import (
 	"context"
 	"fmt"
+	"os"
+	"runtime"
 
 	"github.com/shirou/gopsutil/v4/disk"
 )
@@ -15,7 +17,18 @@ func (m *DISKMonitor) Name() string {
 }
 
 func (m *DISKMonitor) Check(ctx context.Context) (string, bool) {
-	diskPath := "D:"
+	diskPath := os.Getenv("DISK_PATH")
+	if diskPath == "" {
+		if runtime.GOOS == "windows" {
+			diskPath = "C:"
+		} else if runtime.GOOS == "linux" {
+			diskPath = "/"
+		} else if runtime.GOOS == "darwin" {
+			diskPath = "/System/Volumes/Data"
+		} else {
+			diskPath = "/"
+		}
+	}
 
 	disk, err := disk.UsageWithContext(ctx, diskPath)
 	if err != nil {
