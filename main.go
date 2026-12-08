@@ -103,6 +103,45 @@ func (f flushWriter) Write(p []byte) (int, error) {
 
 var checkMutex sync.Mutex
 
+func allowed(w http.ResponseWriter, r *http.Request) bool {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Cache-Control", "no-cache")
+
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		fmt.Fprintln(w, "Use POST")
+		return false
+	}
+
+	password := os.Getenv("CHECK_PASSWORD")
+	given := r.Header.Get("X-Check-Password")
+	if password == "" || subtle.ConstantTimeCompare([]byte(given), []byte(password)) != 1 {
+		time.Sleep(1 * time.Second)
+		w.WriteHeader(http.StatusUnauthorized)
+		fmt.Fprintln(w, "Wrong password")
+		return false
+	}
+
+	return true
+}
+
+func showFile(name string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !allowed(w, r) {
+			return
+		}
+
+		data, err := os.ReadFile(name)
+		if err != nil {
+			w.WriteHeader(http.StatusNotFound)
+			fmt.Fprintln(w, "No", name, "yet")
+			return
+		}
+		w.Write(data)
+	}
+}
+
 func main() {
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
@@ -112,23 +151,11 @@ func main() {
 		http.ServeFile(w, r, "index.html")
 	})
 
+	http.HandleFunc("/alert", showFile("alert.log"))
+	http.HandleFunc("/csv", showFile("process_stats.csv"))
+
 	http.HandleFunc("/check", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("Cache-Control", "no-cache")
-
-		if r.Method != http.MethodPost {
-			w.WriteHeader(http.StatusMethodNotAllowed)
-			fmt.Fprintln(w, "Use POST")
-			return
-		}
-
-		password := os.Getenv("CHECK_PASSWORD")
-		given := r.Header.Get("X-Check-Password")
-		if password == "" || subtle.ConstantTimeCompare([]byte(given), []byte(password)) != 1 {
-			time.Sleep(1 * time.Second)
-			w.WriteHeader(http.StatusUnauthorized)
-			fmt.Fprintln(w, "Wrong password")
+		if !allowed(w, r) {
 			return
 		}
 
@@ -138,6 +165,9 @@ func main() {
 			return
 		}
 		defer checkMutex.Unlock()
+
+		os.Remove("alert.log")
+		os.Remove("process_stats.csv")
 
 		runCheck(io.MultiWriter(os.Stdout, flushWriter{w}))
 	})

@@ -15,7 +15,9 @@
 </head>
 <body>
 <input id="password" type="password" placeholder="Password">
-<button id="run">Check</button><span id="status"></span>
+<button id="run">Check</button>
+<button id="alert">alert.log</button>
+<button id="csv">process_stats.csv</button><span id="status"></span>
 <pre id="screen"></pre>
 <script>
   const button = document.getElementById("run");
@@ -51,6 +53,28 @@
     }
     button.disabled = false;
   });
+
+  async function showFile(path) {
+    status.textContent = "Loading...";
+    try {
+      const response = await fetch(path, {
+        method: "POST",
+        headers: { "X-Check-Password": password.value },
+      });
+      if (response.status === 401) {
+        status.textContent = "Wrong password";
+        return;
+      }
+      screen.textContent = await response.text();
+      screen.scrollTop = screen.scrollHeight;
+      status.textContent = response.ok ? path : "Not found";
+    } catch (error) {
+      status.textContent = "Error: " + error.message;
+    }
+  }
+
+  document.getElementById("alert").addEventListener("click", () => showFile("/alert"));
+  document.getElementById("csv").addEventListener("click", () => showFile("/csv"));
 </script>
 </body>
 </html>
